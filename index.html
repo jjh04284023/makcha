@@ -51,7 +51,7 @@ button{font-family:inherit;cursor:pointer}
 .btn.small{width:auto;padding:9px 14px;font-size:13.5px;border-radius:11px}
 .btn.green{background:var(--green);color:#03170e}
 .btn.red{background:transparent;border:1px solid rgba(255,93,93,.5);color:var(--red)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .opt{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px}
 .opt.best{border-color:var(--amber);box-shadow:0 0 0 1px rgba(255,182,39,.3) inset}
@@ -67,6 +67,18 @@ label{display:block;font-size:13px;color:var(--sub);margin:12px 0 6px}
 input,select,textarea{width:100%;background:#0b111c;border:1px solid var(--line);border-radius:12px;color:var(--text);padding:12px;font-size:15px;font-family:inherit}
 textarea{min-height:70px;font-size:13px;font-family:ui-monospace,Menlo,monospace}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--amber)}
+/* 폰(아이폰 사파리)에서 시간 칸이 옆으로 넘치지 않게 + 아이콘을 밝은 색으로 */
+input,select,textarea{min-width:0;max-width:100%}
+input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-height:48px;text-align:left;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffb627' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;background-size:22px;padding-right:44px}
+input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=time]{position:relative}
+input[type=time]::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer;position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;margin:0;padding:0}
+select{-webkit-appearance:none;appearance:none;padding-right:44px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffb627' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 9l5-5 5 5M7 15l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;background-size:20px}
+input[type=checkbox]{accent-color:var(--amber)}
 .seg{display:flex;background:#0b111c;border:1px solid var(--line);border-radius:12px;padding:3px}
 .seg button{flex:1;border:none;background:none;color:var(--sub);padding:9px;border-radius:9px;font-size:14px;font-weight:600}
 .seg button.on{background:var(--panel2);color:var(--text)}
@@ -95,7 +107,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--amber)}
 .empty{text-align:center;color:var(--sub);font-size:14px;padding:18px 0}
 .pulse{animation:pulse 1.6s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
-.tt-row{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:10px;margin-bottom:8px}
+.tt-row{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:10px;margin-bottom:8px}
 .tt-row span{font-weight:700;color:var(--sub);text-align:center}
 .route-box{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 a{color:var(--blue)}
@@ -529,13 +541,13 @@ function renderHome(){
 
   // 기다리기 vs 택시 n빵
   const waitMin = first ? (first.time - p.base) : null;   // 지금(또는 수업종료)부터 버스 탈 때까지
-  const n = Math.min(4, 1 + ms.length);
+  const n = ms.length ? Math.min(4, 1 + ms.length) : 4;   // 아직 아무도 없으면 '4명 모이면' 기준
   const taxiBetter = p.afterLast || (waitMin!==null && waitMin>=15);
   cmp.innerHTML = `<div class="card">
     <div class="row"><div class="t1">기다릴까, 같이 탈까?</div>${ms.length?`<span class="chip green">같은 방향 ${ms.length}명 하교 예정</span>`:""}</div>
     <div class="compare">
       <div class="opt ${!taxiBetter?'best':''}"><div class="muted">🚌 버스 기다리기</div><div class="v">${first?waitMin+"분":"운행 끝"}</div><div class="t2">${first?"요금 1,500원대":"오늘 버스 없음"}</div></div>
-      <div class="opt ${taxiBetter?'best':''}"><div class="muted">🚕 택시 ${n}명 나눠 타기</div><div class="v">${perPerson(n).toLocaleString()}원</div><div class="t2">혼자면 ${Number(S.fare).toLocaleString()}원</div></div>
+      <div class="opt ${taxiBetter?'best':''}"><div class="muted">🚕 ${ms.length?`택시 ${n}명 나눠 타기`:"택시 4명 모이면"}</div><div class="v">${perPerson(n).toLocaleString()}원</div><div class="t2">혼자면 ${Number(S.fare).toLocaleString()}원</div></div>
     </div>
     ${pot ? `<button class="btn green" style="margin-top:12px" data-go="pot">내 택시팟 보기 (${Object.keys(pot.members).length}명)</button>`
           : taxiBetter ? `<button class="btn" style="margin-top:12px" data-go="pot">같은 방향 학생과 택시팟 만들기</button>` :
