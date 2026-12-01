@@ -99,6 +99,25 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--amber)}
 .tt-row span{font-weight:700;color:var(--sub);text-align:center}
 .route-box{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 a{color:var(--blue)}
+.pts{font-size:34px;font-weight:900;letter-spacing:-1px}
+.prog{height:8px;background:#0b111c;border-radius:99px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--amber2),var(--amber));border-radius:99px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.bdg{font-size:12px;padding:5px 9px;border-radius:99px;border:1px solid var(--line);color:#5d6a85;background:#0b111c}
+.bdg.got{border-color:rgba(255,182,39,.5);color:var(--amber);background:rgba(255,182,39,.1)}
+.rank{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.rank:first-of-type{border-top:none}
+.rank .n{font-weight:900;color:var(--sub);text-align:center}
+.rank.top .n{color:var(--amber)}
+.rank.mine{background:rgba(255,182,39,.06);border-radius:10px;padding-left:6px;padding-right:6px}
+.rbar{height:6px;background:#0b111c;border-radius:99px;margin-top:5px;overflow:hidden}.rbar i{display:block;height:100%;background:var(--amber)}
+.helpful{border:1px solid var(--line);background:none;color:var(--sub);border-radius:99px;padding:6px 10px;font-size:12.5px}
+.helpful.on{border-color:var(--green);color:var(--green)}
+.ask-btns{display:grid;gap:10px;margin-top:16px}
+.ask-btns button{background:var(--panel2);border:1px solid var(--line);border-radius:14px;color:var(--text);padding:16px;font-size:16px;font-weight:800;text-align:left}
+.ask-btns button:active{border-color:var(--amber)}
+.plus{display:inline-block;color:var(--amber);font-weight:900}
+.simbar{display:flex;gap:8px;margin:-4px 0 12px}
 </style>
 </head>
 <body>
@@ -111,6 +130,7 @@ a{color:var(--blue)}
   <!-- ===== 하교 ===== -->
   <section class="page active" id="p-home">
     <div class="card hero" id="heroCard"></div>
+    <div class="simbar" id="simBar"></div>
     <div id="compareCard"></div>
     <h2>내가 탈 수 있는 버스</h2>
     <div class="card list" id="busList"></div>
@@ -128,6 +148,7 @@ a{color:var(--blue)}
 
   <!-- ===== 제보 ===== -->
   <section class="page" id="p-report">
+    <div class="card hero" id="myPoints"></div>
     <h2>지금 정류장 상황을 알려주세요</h2>
     <div class="card">
       <label style="margin-top:0">노선</label>
@@ -141,6 +162,12 @@ a{color:var(--blue)}
     </div>
     <h2>오늘 학생 제보</h2>
     <div class="card list" id="repList"></div>
+    <h2>🏆 학과별 제보 랭킹</h2>
+    <div class="card" id="deptRank"></div>
+    <div class="card">
+      <div class="t1">🎁 포인트 혜택</div>
+      <p class="note" style="margin-top:6px">• 제보 1회 <b>+10P</b> · 내 제보에 '도움됐어요' 1개당 <b>+5P</b><br>• 100P 이상: 택시팟 목록에서 <b>⭐ 제보왕</b> 표시 · 우선 추천<br>• (확장 계획) 정류장 근처 카페·편의점 쿠폰으로 교환, 여수시 시민평가단 연계</p>
+    </div>
   </section>
 
   <!-- ===== 리포트 ===== -->
@@ -162,6 +189,7 @@ a{color:var(--blue)}
     <h2>내 정보</h2>
     <div class="card">
       <label style="margin-top:0">닉네임</label><input id="sNick" maxlength="8">
+      <label>학과 (랭킹용)</label><input id="sDept" maxlength="14" list="deptList" placeholder="예: 석유공정학과">
       <label>성별 (동성 팟 매칭용)</label>
       <div class="seg" id="sGender"><button data-v="F">여</button><button data-v="M">남</button><button data-v="-">비공개</button></div>
       <label>집 방향</label><select id="sDir"></select>
@@ -201,6 +229,7 @@ a{color:var(--blue)}
   <button data-p="set"><span class="ic">⚙️</span>설정</button>
 </nav>
 
+<datalist id="deptList"><option value="석유공정학과"><option value="간호학과"><option value="사회복지학과"><option value="유아교육과"><option value="컴퓨터정보과"><option value="기타"></datalist>
 <div class="toast" id="toast"></div>
 <div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
 
@@ -225,7 +254,7 @@ const DAYS = ["일","월","화","수","목","금","토"];
 function genTimes(start, end, every){ const out=[]; for(let m=toMin(start); m<=toMin(end); m+=every) out.push(fmt(m)); return out; }
 function defaults(){
   return {
-    nick:"", gender:"-", dir:"웅천", fare:9000,
+    nick:"", dept:"", gender:"-", dir:"웅천", fare:9000,
     timetable:{1:"16:50",2:"17:45",3:"15:50",4:"17:45",5:"12:50"},
     stops:[{name:"여서주공1단지",walk:4},{name:"여서사거리",walk:7}],
     routes:[
@@ -289,8 +318,8 @@ const cache = {pots:[], leaving:[], reports:[]};
 function emit(k){ listeners[k].forEach(f=>f(cache[k])); }
 
 const FAKE = [
-  {nick:"민지",g:"F"},{nick:"서준",g:"M"},{nick:"하은",g:"F"},{nick:"도윤",g:"M"},
-  {nick:"지우",g:"F"},{nick:"예린",g:"F"},{nick:"현우",g:"M"},{nick:"수아",g:"F"}
+  {nick:"민지",g:"F",d:"간호학과"},{nick:"서준",g:"M",d:"석유공정학과"},{nick:"하은",g:"F",d:"유아교육과"},{nick:"도윤",g:"M",d:"컴퓨터정보과"},
+  {nick:"지우",g:"F",d:"사회복지학과"},{nick:"예린",g:"F",d:"간호학과"},{nick:"현우",g:"M",d:"석유공정학과"},{nick:"수아",g:"F",d:"간호학과"}
 ];
 const DemoDB = {
   name:"demo",
@@ -310,9 +339,13 @@ const DemoDB = {
     ];
     const r0 = S.routes[0]?.no || "80";
     cache.reports = [
-      {id:"r1", date:today, route:r0, type:"full", at:fmt(myEnd-35), uid:"f2"},
-      {id:"r2", date:today, route:S.routes[2]?.no||r0, type:"late", at:fmt(myEnd-20), uid:"f4"}
+      {id:"r1", date:today, route:r0, type:"full", at:fmt(myEnd-35), uid:"f2", nick:"하은", dept:"유아교육과", helpful:{f0:true,f1:true,f3:true}, ts:Date.now()-1800000},
+      {id:"r2", date:today, route:S.routes[2]?.no||r0, type:"late", at:fmt(myEnd-20), uid:"f4", nick:"지우", dept:"사회복지학과", helpful:{f5:true}, ts:Date.now()-900000}
     ];
+    // 지난 제보 기록 (포인트·랭킹 예시)
+    const hist=[[0,9],[1,6],[2,3],[3,5],[4,4],[5,7],[6,8],[7,2]];
+    hist.forEach(([fi,n])=>{ for(let k=0;k<n;k++){ const f=FAKE[fi]; const help={}; for(let h=0;h<(k*3+fi)%4;h++) help["h"+h]=true;
+      cache.reports.push({id:`h${fi}_${k}`, date:"2026-11-"+String(10+k).padStart(2,"0"), route:S.routes[k%S.routes.length]?.no||r0, type:["full","late","ok","early"][k%4], at:"17:"+String(10+k*3).padStart(2,"0"), uid:"f"+fi, nick:f.nick, dept:f.d, helpful:help, ts:Date.now()-86400000*(k+2)}); } });
   },
   sub(k,cb){ listeners[k].push(cb); cb(cache[k]); },
   async upsertLeaving(e){ const i=cache.leaving.findIndex(x=>x.uid===e.uid); if(i>=0) cache.leaving[i]=e; else cache.leaving.push(e); emit("leaving"); },
@@ -329,7 +362,8 @@ const DemoDB = {
   },
   async joinPot(id, m){ const p=cache.pots.find(x=>x.id===id); if(p){ p.members[ME]=m; emit("pots"); } },
   async leavePot(id){ const p=cache.pots.find(x=>x.id===id); if(p){ delete p.members[ME]; if(!Object.keys(p.members).length) cache.pots=cache.pots.filter(x=>x.id!==id); emit("pots"); } },
-  async addReport(r){ cache.reports.unshift({...r,id:"r"+Date.now()}); emit("reports"); }
+  async addReport(r){ cache.reports.unshift({...r,id:"r"+Date.now(),ts:Date.now()}); emit("reports"); },
+  async voteHelpful(id,on){ const r=cache.reports.find(x=>x.id===id); if(r){ r.helpful=r.helpful||{}; if(on) r.helpful[ME]=true; else delete r.helpful[ME]; emit("reports"); } }
 };
 
 function makeFirebaseDB(cfg){
@@ -344,7 +378,7 @@ function makeFirebaseDB(cfg){
     },
     sub(k,cb){
       listeners[k].push(cb);
-      const q = fs.query(fs.collection(db,k), fs.where("date","==",dateStr()));
+      const q = k==="reports" ? fs.collection(db,k) : fs.query(fs.collection(db,k), fs.where("date","==",dateStr()));
       fs.onSnapshot(q, snap=>{
         cache[k] = snap.docs.map(d=>({id:d.id,...d.data()}));
         if(k==="pots") cache.pots.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
@@ -360,7 +394,8 @@ function makeFirebaseDB(cfg){
       if(p && Object.keys(p.members||{}).length<=1) await fs.deleteDoc(fs.doc(db,"pots",id));
       else await fs.updateDoc(fs.doc(db,"pots",id), {["members."+ME]:fs.deleteField()});
     },
-    async addReport(r){ await fs.addDoc(fs.collection(db,"reports"), {...r, ts:Date.now()}); }
+    async addReport(r){ await fs.addDoc(fs.collection(db,"reports"), {...r, ts:Date.now()}); },
+    async voteHelpful(id,on){ await fs.updateDoc(fs.doc(db,"reports",id), {["helpful."+ME]: on ? true : fs.deleteField()}); }
   };
 }
 
@@ -397,6 +432,64 @@ function myPot(){ return cache.pots.find(p=>p.members && p.members[ME]); }
 function perPerson(n){ return Math.ceil(S.fare/Math.max(1,n)/100)*100; }
 
 /* =========================================================
+   포인트 · 뱃지 · 학과 랭킹
+   ========================================================= */
+function helpCount(r){ return Object.keys(r.helpful||{}).filter(u=>u!==r.uid).length; }
+function statsOf(uid){
+  const rs=cache.reports.filter(r=>r.uid===uid);
+  const help=rs.reduce((a,r)=>a+helpCount(r),0);
+  return {n:rs.length, full:rs.filter(r=>r.type==="full").length, help, pts:rs.length*10+help*5};
+}
+const BADGES=[
+  {name:"🌱 첫 제보", ok:s=>s.n>=1},
+  {name:"🚫 만석 감별사", ok:s=>s.full>=3},
+  {name:"👍 도움왕", ok:s=>s.help>=10},
+  {name:"🛡️ 막차 수호자", ok:s=>s.n>=10},
+  {name:"⭐ 제보왕", ok:s=>s.pts>=100}
+];
+function deptRanking(){
+  const m={};
+  cache.reports.forEach(r=>{ const d=r.dept||"학과 미입력"; m[d]=(m[d]||0)+10+helpCount(r)*5; });
+  return Object.entries(m).sort((a,b)=>b[1]-a[1]);
+}
+function todaysReports(){ return cache.reports.filter(r=>r.date===dateStr()).sort((a,b)=>(b.ts||0)-(a.ts||0)); }
+async function sendReport(route, type, at){
+  await DB.addReport({date:dateStr(), route, type, at, uid:ME, nick:S.nick||"익명", dept:S.dept||"", helpful:{}});
+}
+
+/* =========================================================
+   원탭 자동 제보: 타려던 버스 시간이 지나면 먼저 물어보기
+   ========================================================= */
+let watch=null;
+const askedKey=w=>`${dateStr()}_${w.route}_${w.time}`;
+function wasAsked(w){ return store.get("mc_asked",[]).includes(askedKey(w)); }
+function markAsked(w){ const a=store.get("mc_asked",[]); a.push(askedKey(w)); store.set("mc_asked",a.slice(-60)); }
+function checkAutoAsk(p, first){
+  if(watch && p.min > watch.time && !wasAsked(watch) && !$("#sheetBg").classList.contains("show") && S.nick){
+    markAsked(watch); openAsk(watch);
+  }
+  if(p.classOver && first) watch={route:first.route, stop:first.stop, time:first.time};
+}
+function openAsk(w){
+  openSheet(`<h3>🚌 ${esc(w.route)}번 ${fmt(w.time)} 버스, 탔어요?</h3>
+    <p class="muted">${esc(w.stop)} · 한 번만 눌러주면 같은 노선 학생들에게 바로 보여요 <span class="plus">+10P</span></p>
+    <div class="ask-btns">
+      <button data-ask="ok">✅ 탔어요</button>
+      <button data-ask="full">🚫 만석이라 그냥 지나갔어요</button>
+      <button data-ask="late">🐢 아직 안 왔어요</button>
+      <button data-ask="early">⏩ 벌써 가버렸어요</button>
+    </div>
+    <button class="btn ghost" data-ask="skip" style="margin-top:12px">나중에</button>`);
+  $("#sheet").dataset.route=w.route; $("#sheet").dataset.time=fmt(w.time);
+}
+function openTaxiOffer(){
+  openSheet(`<h3>만석이었군요 😢</h3>
+    <p class="muted">같은 방향으로 하교하는 학생 <b style="color:var(--text)">${matches().length}명</b>이 있어요. 택시 나눠 타면 1인 약 ${perPerson(Math.min(4,1+matches().length)).toLocaleString()}원이에요.</p>
+    <button class="btn" data-offer="pot" style="margin-top:16px">같은 방향 학생과 택시팟 만들기</button>
+    <button class="btn ghost" data-offer="no" style="margin-top:8px">괜찮아요, 다음 버스 기다릴게요</button>`);
+}
+
+/* =========================================================
    렌더링
    ========================================================= */
 const TYPE = {full:["🚫","만석 통과","red"], early:["⏩","일찍 출발","amber"], late:["🐢","지연","amber"], ok:["✅","정상 운행","green"]};
@@ -408,10 +501,12 @@ function renderHome(){
   const dayLabel = DAYS[p.day]+"요일"+(S.sim.on?" · 시연 시각 "+S.sim.time:"");
   if(p.noClass){
     hero.innerHTML = `<div class="kicker">${dayLabel}</div><div class="big">오늘은 수업이 없어요 🎉</div><p class="muted" style="margin-top:8px">설정에서 시간표를 넣으면 요일마다 하교 플랜을 짜 드려요.</p>`;
-    cmp.innerHTML=""; list.innerHTML=`<div class="empty">표시할 하교 플랜이 없어요</div>`; renderTodayReports(); return;
+    cmp.innerHTML=""; $("#simBar").innerHTML=""; list.innerHTML=`<div class="empty">표시할 하교 플랜이 없어요</div>`; renderTodayReports(); return;
   }
   const first = p.opts[0];
   const ms = matches(), pot = myPot();
+  checkAutoAsk(p, first);
+  $("#simBar").innerHTML = (S.sim.on && watch) ? `<button class="btn ghost small" data-simadv>⏩ 시연: ${esc(watch.route)}번 ${fmt(watch.time)} 시간 지나가기</button>` : "";
   let status;
   if(!p.classOver) status = `<span class="chip">수업 종료까지 ${p.endMin-p.min}분</span>`;
   else if(first) status = `<span class="chip ${first.leaveBy-p.min<=5?'red pulse':'amber'}">지금부터 ${first.leaveBy-p.min}분 안에 출발</span>`;
@@ -458,7 +553,7 @@ function renderHome(){
 
 function renderTodayReports(){
   const box=$("#todayReports"); const mine = new Set(S.routes.filter(r=>r.dir===S.dir).map(r=>r.no));
-  const rs = cache.reports.filter(r=>mine.has(r.route)).slice(0,3);
+  const rs = todaysReports().filter(r=>mine.has(r.route)).slice(0,3);
   box.innerHTML = `<div class="row"><div class="t1">📢 내 노선 학생 제보</div><button class="chip" data-go="report">제보하기</button></div>` +
     (rs.length ? rs.map(r=>`<div class="t2" style="margin-top:8px">${TYPE[r.type][0]} <b>${esc(r.route)}번</b> ${TYPE[r.type][1]} · ${esc(r.at)}</div>`).join("") : `<div class="t2" style="margin-top:8px">아직 제보가 없어요</div>`);
 }
@@ -472,7 +567,8 @@ function renderPots(){
     <div class="avatars" style="margin-top:12px"><div class="av me">나</div>${ms.slice(0,6).map(m=>`<div class="av">${esc(m.nick[0])}</div>`).join("")}</div>
     <p class="muted" style="margin-top:10px">${ms.length?ms.slice(0,4).map(m=>esc(m.nick)+" "+m.end).join(" · "):"같은 시간대 학생이 앱을 켜면 여기에 나타나요"}</p>`;
   const pots = cache.pots.filter(x=>x.date===dateStr());
-  pots.sort((a,b)=>(b.dir===S.dir)-(a.dir===S.dir));
+  const star=x=>Object.keys(x.members||{}).some(u=>statsOf(u).pts>=100);
+  pots.sort((a,b)=>((b.dir===S.dir)-(a.dir===S.dir)) || (star(b)-star(a)));
   $("#potList").innerHTML = pots.length ? pots.map(x=>{
     const mem=Object.entries(x.members||{}); const cnt=mem.length; const joined=!!(x.members||{})[ME];
     const blocked = x.sameGender && S.gender!==x.gender;
@@ -483,6 +579,7 @@ function renderPots(){
         <span class="chip ${joined?'green':''}">${cnt}/${x.max}명</span></div>
       <div class="row" style="margin-top:12px"><div class="avatars">${mem.map(([u,m])=>`<div class="av ${u===ME?'me':''}">${esc((m.nick||"?")[0])}</div>`).join("")}</div>
         <div class="muted">1인 약 <b style="color:var(--text)">${perPerson(Math.max(cnt,1)).toLocaleString()}원</b></div></div>
+      ${mem.some(([u])=>statsOf(u).pts>=100)?`<div style="margin-top:8px"><span class="chip amber">⭐ 제보왕 참여 중</span></div>`:""}
       <div style="margin-top:12px">${joined?`<button class="btn red small" data-leave="${x.id}">팟 나가기</button>`:
         blocked?`<button class="btn ghost small" disabled>동성 전용 팟</button>`:
         full?`<button class="btn ghost small" disabled>모집 완료</button>`:
@@ -494,10 +591,28 @@ function renderPots(){
 
 function renderReports(){
   $("#repRoute").innerHTML = S.routes.map(r=>`<option value="${esc(r.no)}">${esc(r.no)}번 (${esc(r.stop)})</option>`).join("");
-  $("#repList").innerHTML = cache.reports.length ? cache.reports.map(r=>`
-    <div class="item"><div class="${routeCls(r.route)}">${esc(r.route)}</div>
-    <div class="grow"><div class="t1">${TYPE[r.type][0]} ${TYPE[r.type][1]}</div><div class="t2">${esc(r.at)} 제보${r.uid===ME?" · 내 제보":""}</div></div>
-    <span class="chip ${TYPE[r.type][2]}">${TYPE[r.type][1]}</span></div>`).join("") : `<div class="empty">오늘 제보가 없어요</div>`;
+  const today=todaysReports();
+  $("#repList").innerHTML = today.length ? today.map(r=>{
+    const hc=helpCount(r), mine=r.uid===ME, voted=!!(r.helpful||{})[ME];
+    return `<div class="item"><div class="${routeCls(r.route)}">${esc(r.route)}</div>
+    <div class="grow"><div class="t1">${TYPE[r.type][0]} ${TYPE[r.type][1]}</div><div class="t2">${esc(r.at)} · ${mine?"내 제보":esc(r.nick||"학생")+(r.dept?" ("+esc(r.dept)+")":"")}</div></div>
+    ${mine?`<span class="chip">👍 ${hc}</span>`:`<button class="helpful ${voted?'on':''}" data-helpful="${r.id}">👍 도움됐어요 ${hc}</button>`}</div>`;}).join("") : `<div class="empty">오늘 제보가 없어요</div>`;
+
+  const st=statsOf(ME); const goal=100; const pct=Math.min(100,Math.round(st.pts/goal*100));
+  $("#myPoints").innerHTML = `<div class="row"><div><div class="kicker">${esc(S.nick||"나")}${S.dept?" · "+esc(S.dept):""}의 제보 포인트</div>
+      <div class="pts led">${st.pts}P</div></div>
+      <div style="text-align:right"><div class="t2">제보 ${st.n}회</div><div class="t2">도움됐어요 ${st.help}개</div></div></div>
+    <div class="t2" style="margin-top:10px">${st.pts>=goal?"⭐ 제보왕 달성! 택시팟에서 우선 추천돼요":`⭐ 제보왕까지 ${goal-st.pts}P`}</div>
+    <div class="prog"><i style="width:${pct}%"></i></div>
+    <div class="badges">${BADGES.map(b=>`<span class="bdg ${b.ok(st)?'got':''}">${b.name}</span>`).join("")}</div>
+    ${S.dept?"":`<p class="note">설정에서 학과를 넣으면 학과 랭킹에 포인트가 더해져요.</p>`}`;
+
+  const rk=deptRanking(); const top=rk.length?rk[0][1]:1;
+  $("#deptRank").innerHTML = rk.length ? rk.slice(0,6).map(([d,pt],i)=>`
+    <div class="rank ${i<3?'top':''} ${d===S.dept?'mine':''}"><div class="n">${i===0?"🥇":i===1?"🥈":i===2?"🥉":i+1}</div>
+      <div><div class="t1" style="font-size:14px">${esc(d)}${d===S.dept?' <span class="chip amber">우리 학과</span>':''}</div><div class="rbar"><i style="width:${Math.round(pt/top*100)}%"></i></div></div>
+      <div class="t1">${pt}P</div></div>`).join("") + (DB.name==="demo"?`<p class="note">※ 혼자 시연 모드에서는 예시 데이터가 함께 표시돼요.</p>`:"")
+    : `<div class="empty">아직 제보가 없어요. 우리 학과가 1등 할 기회!</div>`;
 }
 
 function renderStats(){
@@ -507,13 +622,13 @@ function renderStats(){
   const max = Math.max(1,...cnt);
   const peak = hours[cnt.indexOf(Math.max(...cnt))];
   $("#bars").innerHTML = hours.map((h,i)=>`<div class="bar ${cnt[i]<max*0.5?'low':''}"><b>${cnt[i]}</b><i style="height:${Math.round(cnt[i]/max*100)}%"></i><small>${h}시</small></div>`).join("");
-  const fulls = cache.reports.filter(r=>r.type==="full").length;
+  const fulls = todaysReports().filter(r=>r.type==="full").length;
   $("#statNote").innerHTML = `가장 많이 하교하는 시간: <b>${peak}시대 (${Math.max(...cnt)}명)</b> · 오늘 '만석 통과' 제보 ${fulls}건` +
     (DB.name==="demo" ? `<br>※ 혼자 시연 모드에서는 예시 데이터가 함께 표시돼요.` : "");
 }
 
 function renderSettings(){
-  $("#sNick").value=S.nick; $("#sFare").value=S.fare;
+  $("#sNick").value=S.nick; $("#sDept").value=S.dept||""; $("#sFare").value=S.fare;
   $("#sDir").innerHTML = DIRS.map(d=>`<option ${d===S.dir?"selected":""}>${d}</option>`).join("");
   [...$("#sGender").children].forEach(b=>b.classList.toggle("on", b.dataset.v===S.gender));
   [...$("#sMode").children].forEach(b=>b.classList.toggle("on", b.dataset.v===S.mode));
@@ -543,6 +658,7 @@ function openOnboarding(){
   openSheet(`<h3>막차각에 오신 걸 환영해요 🚌</h3>
     <p class="muted">버스 놓쳐도 혼자가 아닌 하교 앱</p>
     <label>닉네임</label><input id="oNick" maxlength="8" placeholder="예: 여수1학년">
+    <label>학과 (학과별 제보 랭킹용)</label><input id="oDept" maxlength="14" list="deptList" placeholder="예: 석유공정학과">
     <label>성별 (동성 택시팟 매칭에만 사용)</label>
     <div class="seg" id="oGender"><button data-v="F">여</button><button data-v="M">남</button><button data-v="-" class="on">비공개</button></div>
     <label>집 방향</label><select id="oDir">${DIRS.map(d=>`<option ${d===S.dir?"selected":""}>${d}</option>`).join("")}</select>
@@ -552,7 +668,7 @@ function openOnboarding(){
   $("#oGender").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; g=b.dataset.v; [...$("#oGender").children].forEach(x=>x.classList.toggle("on",x===b)); };
   $("#oGo").onclick=()=>{
     const n=$("#oNick").value.trim(); if(!n){ toast("닉네임을 입력해 주세요"); return; }
-    S.nick=n; S.gender=g; S.dir=$("#oDir").value; save(); closeSheet(); announceLeaving(); renderAll(); toast(`${n}님, 오늘 하교 플랜이에요!`);
+    S.nick=n; S.dept=$("#oDept").value.trim(); S.gender=g; S.dir=$("#oDir").value; save(); closeSheet(); announceLeaving(); renderAll(); toast(`${n}님, 오늘 하교 플랜이에요!`);
   };
 }
 
@@ -592,7 +708,19 @@ document.body.addEventListener("click", async e=>{
   const l=e.target.closest("[data-leave]");
   if(l){ await DB.leavePot(l.dataset.leave); toast("택시팟에서 나왔어요"); return; }
   const rb=e.target.closest(".rep-btns button");
-  if(rb){ const {min}=nowInfo(); await DB.addReport({date:dateStr(), route:$("#repRoute").value, type:rb.dataset.type, at:fmt(min), uid:ME}); toast("제보 고마워요! 다른 학생들에게 바로 보여요"); return; }
+  if(rb){ const {min}=nowInfo(); await sendReport($("#repRoute").value, rb.dataset.type, fmt(min)); toast("+10P 적립! 다른 학생들에게 바로 보여요"); return; }
+  const hp=e.target.closest("[data-helpful]");
+  if(hp){ const on=!hp.classList.contains("on"); await DB.voteHelpful(hp.dataset.helpful,on); if(on) toast("👍 제보한 학생에게 +5P"); return; }
+  const ak=e.target.closest("[data-ask]");
+  if(ak){ const t=ak.dataset.ask; if(t==="skip"){ closeSheet(); return; }
+    await sendReport($("#sheet").dataset.route, t, $("#sheet").dataset.time);
+    closeSheet(); toast("고마워요! +10P 적립 🎉");
+    if(t==="full" || t==="early") setTimeout(openTaxiOffer, 500);
+    return; }
+  const of=e.target.closest("[data-offer]");
+  if(of){ closeSheet(); if(of.dataset.offer==="pot"){ go("pot"); setTimeout(openNewPot,250); } return; }
+  const sa=e.target.closest("[data-simadv]");
+  if(sa && watch){ S.sim.time=fmt(watch.time+1); save(); renderAll(); return; }
   const rd=e.target.closest("[data-rdel]");
   if(rd){ S.routes.splice(Number(rd.dataset.rdel),1); save(); renderSettings(); return; }
 });
@@ -602,7 +730,7 @@ $("#sMode").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; S.mo
 $("#addRouteBtn").onclick=()=>{ collectSettings(); S.routes.push({no:"새노선",stop:S.stops[0]?.name||"",dir:S.dir,times:["18:00"]}); save(); renderSettings(); };
 
 function collectSettings(){
-  S.nick=$("#sNick").value.trim()||S.nick; S.fare=Number($("#sFare").value)||S.fare; S.dir=$("#sDir").value;
+  S.nick=$("#sNick").value.trim()||S.nick; S.dept=$("#sDept").value.trim(); S.fare=Number($("#sFare").value)||S.fare; S.dir=$("#sDir").value;
   document.querySelectorAll("[data-tt]").forEach(i=>{ if(i.value) S.timetable[i.dataset.tt]=i.value; else delete S.timetable[i.dataset.tt]; });
   document.querySelectorAll("[data-stop]").forEach(i=>{ const k=Number(i.dataset.stop); const old=S.stops[k].name; S.stops[k].name=i.value.trim()||old; S.routes.forEach(r=>{ if(r.stop===old) r.stop=S.stops[k].name; }); });
   document.querySelectorAll("[data-walk]").forEach(i=>{ S.stops[Number(i.dataset.walk)].walk=Number(i.value)||0; });
